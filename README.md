@@ -1,108 +1,76 @@
 # Serverless Ingestion Engine
 
-Serverless Ingestion Engine is an automated, event-driven distributed ingestion and dispatch engine built with Python, OpenTofu, Amazon ECS Fargate, SNS, SQS, AWS Lambda, Amazon DynamoDB, and Discord Webhooks.
+Serverless Ingestion Engine is a Python application on AWS that collects new posts from engineering blogs through RSS feeds and shares them on Discord.
 
-The platform demonstrates an enterprise cloud infrastructure loop: scheduled containerized ingestion parses and normalizes upstream sources, decoupled pub/sub messaging buffers high-volume burst ingestion, a check-first database layer guarantees idempotent delivery, and dedicated CloudWatch observability modules monitor runtime Service Level Objectives (SLOs) with zero fixed idle infrastructure.
+I designed the engine so I can test a change from RSS to Discord with **one real article** before merging a pull request.
+
+![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![AWS](https://img.shields.io/badge/AWS-232F3E?style=for-the-badge)
+![OpenTofu](https://img.shields.io/badge/OpenTofu-FFDA18?style=for-the-badge&logo=opentofu&logoColor=black)
+![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white)
+
+## Production and Pull Request Testing
+
+| Run | When it runs | What appears in Discord |
+| :--- | :--- | :--- |
+| Production | Every Tuesday and Friday | All new articles from enabled RSS feeds in the main channel |
+| Pull request test | Automatically for changes to code, tests, feeds, dependencies, infrastructure, or the Dockerfile | One article per run in a separate test channel |
+
+For other changes, I can add the `dev-test` label to request the same test. GitHub Actions runs the proposed change in a separate AWS environment. I can check that the article arrives and see exactly how the message looks without sending test notifications to the main channel.
+
+<!--
+| Production · All new articles | Pull request testing · One article per run |
+| :--- | :--- |
+| ![Multiple RSS articles in the ingestion-engine Discord channel](prod-screenshot.png) | ![One article per test run on different dates in the bot-sandbox Discord channel](pr-test-screenshot.png) |
+-->
+
+## Why I Built It
+
+I wanted one place to catch up on posts from Cloudflare, Kubernetes, and Datadog. I choose which RSS feeds to follow in [feeds.json](feeds.json).
+
+- **Fewer repeat notifications** — The engine checks each link against a record of articles already shared.
+- **Reliable delivery** — A queue holds posts when Discord limits how quickly messages can arrive. The engine retries failed deliveries and sets aside persistent failures for review.
+- **Lower idle costs** — The feed reader runs twice a week and shuts down after each run. There’s no server to keep running between checks.
+
+## How It Works
+
+```mermaid
+flowchart LR
+    A["Read RSS feeds"] --> B["Queue articles"]
+    B --> C{"Already shared?"}
+    C -->|Yes| D["Skip"]
+    C -->|No| E["Send to Discord"]
+    E --> F["Record the link"]
+```
 
 ## Architecture
 
-The engine processes events and coordinates state through isolated operational stages:
+I split the work between two AWS services. The Python app runs on Fargate to read RSS feeds, and Lambda sends new articles to Discord. A queue between them lets the feed reader finish even when Discord needs more time to accept messages.
 
-| Path | Purpose | Flow |
-| :--- | :--- | :--- |
-| **Ingestion Adapter** | Run concurrent ingestion in public subnets with zero NAT Gateways | EventBridge -> ECS Fargate -> S3 |
-| **Decoupled Fan-Out** | Buffer ingestion bursts and isolate downstream rate limits | ECS Extractor -> SNS Topic -> SQS Queue |
-| **Poison-Pill Quarantine** | Isolate unprocessable events for diagnostic inspection | SQS Queue -> DLQ (14-day retention) |
-| **Idempotent Dispatch** | Verify uniqueness and publish rich notifications | SQS -> Lambda -> DynamoDB -> Webhook |
-| **SLO Observability** | Alert on queue stagnation, execution latency, and container crashes | CloudWatch Alarms & EventBridge -> SNS Topic |
-| **Continuous Delivery** | Deploy container images and infrastructure via OIDC with state locks | GitHub Actions -> ECR -> OpenTofu |
+![Serverless Ingestion Engine architecture showing how AWS services collect, queue, and deliver articles to Discord](architecture.png)
 
-![Serverless Ingestion Engine Architecture](architecture.png)
-
-## Service Level Objectives (SLOs) & Reliability
-
-Infrastructure reliability standards are codified directly in OpenTofu (`infra/observability`) through four automated CloudWatch alerting loops:
-
-| Objective (SLO) | Indicator (SLI) | Alert Trigger |
-| :--- | :--- | :--- |
-| **100% Ingestion Success** | Extractor container exit code | `containers.exitCode != 0` |
-| **100% Message Durability** | SQS Dead Letter Queue count | `ApproximateNumberOfMessagesVisible > 0` |
-| **< 45s Dispatch Latency** | Lambda execution duration (p99) | `Duration > 45,000 ms` |
-| **99.9% Dispatch Availability** | Lambda unhandled runtime errors | `Errors > 0` |
-
-## Tech Stack
-
-| Layer | Tools |
-| :--- | :--- |
-| **Language** | Python 3.12 (`uv`) |
-| **Infrastructure as Code** | OpenTofu 1.9.0 |
-| **Compute** | ECS Fargate, Lambda |
-| **Messaging & Storage** | SNS, SQS, DynamoDB, S3 |
-| **Containerization** | Docker (Multi-stage Alpine) |
-| **Observability** | CloudWatch Alarms & Metrics, EventBridge, SNS |
-| **Code Quality & Security** | Pytest, Ruff, TFLint, Trivy |
-| **CI/CD & Security** | GitHub Actions, AWS IAM OIDC, DynamoDB State Locking |
-
-## Key Architectural Decisions
-
-- **Zero-NAT Gateway Cost Control:** The ECS extractor runs in public subnets with `assign_public_ip = true` and an egress-only security group (`ingress = []`). Drops unsolicited inbound traffic at the hypervisor while avoiding fixed hourly fees from idle NAT Gateways.
-- **Dual Cloud Environment Isolation:** Complete namespacing (`dev` vs `prod`) across ECS clusters, task definitions, SNS/SQS messaging, DynamoDB tables, and Discord webhook destinations with partitioned S3 OpenTofu state.
-- **Test Harness Engineering:** Real AWS Dev integration testing replaces offline mocks. Pull requests labeled `dev-test` trigger automated Fargate task execution and assert container exit status, DynamoDB deduplication insertion, zero DLQ messages, and live Discord embed delivery.
-- **Decoupled Buffer & Fan-Out:** SNS fan-out to SQS isolates the extractor from Discord rate limits. SQS provides a 180s visibility timeout (6x Lambda timeout) and a 3-retry threshold before quarantining poison pills in a 14-day DLQ.
-- **Distributed Idempotency:** Deterministic SHA-256 URL hashing with DynamoDB check-first validation prevents duplicate Discord notifications on SQS retries (`ReportBatchItemFailures` enabled).
-- **Hardened Container Profile:** Multi-stage Alpine container drops all Linux capabilities (`drop = ["ALL"]`) and mounts a read-only root filesystem as an unprivileged user (`extractoruser`, UID 10001).
-- **IaC Rigor & Security Scanning:** OpenTofu remote state is protected by DynamoDB distributed state locking. CI enforces quality gates across Python linting/testing, Markdown validation, TFLint policy evaluation, Trivy security scanning, and weekly infrastructure drift detection.
-
-## Documentation
-
-- [Documentation Hub](docs/README.md)
-- [System Architecture](docs/architecture.md)
-- [Docker Architecture & Benchmarks](docs/docker/README.md)
+OpenTofu manages the AWS infrastructure for both environments.
 
 ## Local Development
 
-Test the full event-driven pipeline locally using Podman Compose and LocalStack (emulating S3, SNS, SQS, and DynamoDB offline):
+With Git, Make, and Podman Compose installed, you can run the pipeline locally. LocalStack simulates AWS services. By default, notifications go to httpbin.org for testing.
 
 ```bash
-# Start the stack (boots LocalStack, provisions resources, starts dispatcher)
+git clone https://github.com/victoriacheng15/serverless-ingestion-engine.git
+cd serverless-ingestion-engine
 make compose-up
+```
 
-# Trigger an extraction run in a separate terminal
+In a second terminal, run these commands from the project directory.
+
+```bash
 podman compose run --rm extractor
-
-# Inspect dispatcher logs to verify ingestion and deduplication
 podman logs -f serverless-ingestion-engine-dispatcher
-
-# Tear down the stack
-make compose-down
 ```
 
-## Cloud Operations & Test Harness Execution
+Press Ctrl+C to stop following the logs, then run `make compose-down` to shut down the local services.
 
-Validate network boundaries and trigger on-demand extraction runs directly against AWS environments:
+## Further Reading
 
-```bash
-# Validate AWS Dev VPC, subnets, and cluster without launching compute
-./scripts/trigger_ingestion.sh --env dev --dry-run
-
-# Run ephemeral Dev task and stream live container logs
-./scripts/trigger_ingestion.sh --env dev
-
-# Execute the automated cloud test harness against Dev
-uv run python scripts/verify_dev_pipeline.py --environment dev --region ca-central-1
-
-# Validate AWS Prod infrastructure
-./scripts/trigger_ingestion.sh --env prod --dry-run
-```
-
-## Quality Verification & Linting
-
-Run automated unit tests, verification scripts, formatters, and code quality linters:
-
-```bash
-make lint           # Run ruff check and format inspection
-make test           # Run all unit tests with pytest (20/20 passed)
-make lint-md     # Lint markdown documentation files
-make tofu-fmt       # Check OpenTofu formatting across all modules
-make tofu-validate  # Validate root and sub-module OpenTofu configurations
-```
+- [System architecture and failure handling](docs/architecture.md)
+- [Docker image design and benchmarks](docs/docker/README.md)
