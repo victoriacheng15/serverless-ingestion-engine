@@ -72,5 +72,4 @@ Press Ctrl+C to stop following the logs, then run `make compose-down` to shut do
 
 ## Further Reading
 
-- [System architecture and failure handling](docs/architecture.md)
-- [Docker image design and benchmarks](docs/docker/README.md)
+[Engine documentation](docs/README.md)
