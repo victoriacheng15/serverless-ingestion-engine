@@ -18,11 +18,9 @@ I designed the engine so I can test a change from RSS to Discord with **one real
 
 For other changes, I can add the `dev-test` label to request the same test. GitHub Actions runs the proposed change in a separate AWS environment. I can check that the article arrives and see exactly how the message looks without sending test notifications to the main channel.
 
-<!--
 | Production · All new articles | Pull request testing · One article per run |
 | :--- | :--- |
-| ![Multiple RSS articles in the ingestion-engine Discord channel](prod-screenshot.png) | ![One article per test run on different dates in the bot-sandbox Discord channel](pr-test-screenshot.png) |
--->
+| ![Multiple RSS articles in the ingestion-engine Discord channel](./docs/screenshots/prod-screenshot.png) | ![One article per test run on different dates in the bot-sandbox Discord channel](./docs/screenshots/pr-test-screenshot.png) |
 
 ## Why I Built It
 
