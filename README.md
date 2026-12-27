@@ -4,9 +4,11 @@ Serverless Ingestion Engine is a Python application on AWS that collects new pos
 
 I designed the engine so I can test a change from RSS to Discord with **one real article** before merging a pull request.
 
+[View the architecture walkthrough](https://victoriacheng15.github.io/serverless-ingestion-engine/) to see how production and pull request runs deliver posts to Discord.
+
 ![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![AWS](https://img.shields.io/badge/AWS-232F3E?style=for-the-badge)
-![OpenTofu](https://img.shields.io/badge/OpenTofu-FFDA18?style=for-the-badge&logo=opentofu&logoColor=black)
+![Terraform](https://img.shields.io/badge/Terraform-844FBA?style=for-the-badge&logo=terraform&logoColor=white)
 ![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white)
 
 ## Production and Pull Request Testing
@@ -47,7 +49,7 @@ I split the work between two AWS services. The Python app runs on Fargate to rea
 
 ![Serverless Ingestion Engine architecture showing how AWS services collect, queue, and deliver articles to Discord](architecture.png)
 
-OpenTofu manages the AWS infrastructure for both environments.
+The AWS infrastructure for both environments is defined in Terraform configuration files.
 
 ## Local Development
 
