@@ -1,2 +1,31 @@
 title = "Serverless Ingestion Engine"
-message = "An architecture walkthrough is coming soon."
+message = "I built a tool that collects new posts from engineering blogs and shares them on Discord. Before merging a change, I can run the same pipeline in a separate environment and check the result in a test channel."
+
+navigation = "Main"
+repository_url = "https://github.com/victoriacheng15/serverless-ingestion-engine"
+repository_label = "GitHub"
+
+eyebrow = "Serverless on AWS"
+headline = "From RSS feeds"
+connector = "to"
+highlight = "Discord."
+action = "Explore the pipeline"
+
+section = "Architecture"
+heading = "Two paths through the pipeline"
+
+production_title = "Production"
+production_description = "Reads engineering blogs on a schedule and shares new posts in the main Discord channel."
+
+development_title = "Development"
+development_description = "Runs proposed changes in a separate environment so I can check the Discord message before merging."
+
+production_alt = "EventBridge starts Fargate. SNS and SQS pass articles to Lambda, which skips known links and records successful posts to the main Discord channel."
+development_alt = "GitHub Actions deploys the pull request to Dev. Fargate sends articles through SNS and SQS. Lambda skips duplicates and records successful sandbox posts in DynamoDB. Review the Discord post before merging to deploy to production."
+
+# Uncomment to override the year calculated at build time.
+# copyright_year = "2026"
+copyright_holder = "Victoria Cheng"
+github_url = "https://github.com/victoriacheng15"
+linkedin_url = "https://www.linkedin.com/in/victoriacheng15/"
+linkedin_label = "LinkedIn"

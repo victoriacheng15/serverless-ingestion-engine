@@ -1,0 +1,8 @@
+flowchart TD
+    schedule["EventBridge"] --> feeds["Fargate reads RSS"]
+    feeds --> topic["SNS topic"]
+    topic --> queue["SQS queue"]
+    queue --> check["Lambda checks DynamoDB"]
+    check -->|Duplicate| skip["Skip"]
+    check -->|New| post["Discord channel"]
+    post -->|Success| save["Record delivery"]

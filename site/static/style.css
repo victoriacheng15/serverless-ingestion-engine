@@ -1,0 +1,150 @@
+:root {
+  --page: #FAF6F0;
+  --ink: #2D222B;
+  --plum: #6D3157;
+  --panel: #FFFDF9;
+  --lilac: #EBDCEC;
+  --amber: #F5E3C4;
+  --footer-bg: var(--page);
+  --rule: color-mix(in srgb, var(--plum) 24%, transparent);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 1rem/1.6 system-ui, sans-serif;
+}
+
+nav, main {
+  width: min(90%, 72rem);
+  margin-inline: auto;
+}
+
+nav, footer, .brand, .button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+}
+
+header { border-bottom: 1px solid var(--rule); }
+nav { padding-block: 1.4rem; font-size: .94rem; }
+a { color: var(--plum); font-weight: 600; text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: .3em; }
+:focus-visible { outline: 3px solid var(--plum); outline-offset: 4px; }
+.brand { color: inherit; line-height: 1.25; }
+.brand svg { width: 2rem; flex: none; color: var(--plum); }
+nav > a:last-child { white-space: nowrap; }
+
+.hero, .paths {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 3rem;
+  align-items: center;
+}
+
+.hero { padding-block: clamp(3rem, 7vw, 7rem); }
+.stack {
+  width: 100%;
+  color: var(--plum);
+  background: radial-gradient(ellipse, var(--lilac), transparent 70%);
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  color: var(--plum);
+  font: 600 .8rem monospace;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.eyebrow::before {
+  content: "";
+  width: 2rem;
+  height: 2px;
+  background: var(--plum);
+}
+
+h1, h2, h3 { line-height: 1.06; margin: 0; letter-spacing: -.045em; }
+h1 { font-size: clamp(2.4rem, 5.8vw, 4.9rem); margin-block: .32em; }
+em { color: var(--plum); font-style: normal; }
+p { max-width: 48ch; margin: 0; color: var(--ink); }
+.hero p { font-size: 1.125rem; }
+
+.button {
+  width: fit-content;
+  background: var(--plum);
+  color: var(--page);
+  padding: .8rem 1.3rem;
+  border-radius: .5rem;
+  margin-top: 2rem;
+  gap: 1.5rem;
+}
+
+.button:hover { background: var(--ink); text-decoration: none; }
+.button span { font-size: 1.35rem; line-height: 1; }
+#pipeline { border-top: 1px solid var(--rule); padding-block: 4rem; }
+h2 { font-size: clamp(2rem, 4vw, 3.2rem); margin-top: 1rem; }
+.paths { grid-template-columns: 1fr 1fr; align-items: start; margin-block: 2.5rem; }
+article { --node-fill: var(--lilac); min-width: 0; border-left: 3px solid var(--plum); padding-left: 1.25rem; }
+article + article { --node-fill: var(--amber); }
+h3 { font-size: 1.4rem; color: var(--plum); margin-bottom: .6rem; }
+code { color: var(--plum); }
+
+.diagram {
+  margin-top: 1.5rem;
+  background: var(--panel);
+  border-radius: 1rem;
+  padding: clamp(.25rem, 1vw, 1rem);
+}
+
+/* Ferrigura puts the spaces between words inside separate SVG spans. */
+.diagram text, .diagram tspan { white-space: pre; }
+footer {
+  justify-content: center;
+  gap: .75rem;
+  padding: .75rem;
+  background: var(--footer-bg);
+  border-top: 1px solid var(--rule);
+  color: var(--ink);
+  font-size: .875rem;
+  font-weight: 500;
+}
+
+footer span { margin-right: .5em; }
+footer a { color: inherit; padding: .125rem; }
+footer a:hover { color: var(--plum); }
+footer svg { display: block; width: 1.25rem; height: 1.25rem; fill: currentColor; }
+
+@media (max-width: 48rem) {
+  .hero, .paths { grid-template-columns: 1fr; gap: 2rem; }
+  .stack { max-width: 22rem; justify-self: center; }
+  h1 { font-size: clamp(2rem, 11vw, 4rem); }
+  #pipeline { padding-block: 2.5rem; }
+  nav { font-size: .85rem; }
+}
+
+#pipeline .diagram svg.flowchart {
+  display: block;
+  margin-inline: auto;
+  width: 100%;
+  height: auto;
+  --nodeBorder: var(--ink);
+  --mainBkg: var(--node-fill);
+  --lineColor: var(--ink);
+  --textColor: var(--ink);
+  --nodeTextColor: var(--ink);
+  --edgeLabelBackground: var(--panel);
+  --flowProcessBkg: var(--node-fill);
+  --flowProcessBorder: var(--plum);
+  --flowStartBkg: var(--node-fill);
+  --flowStartText: var(--ink);
+  --terminalBkg: var(--plum);
+  --terminalBorder: var(--ink);
+  --terminalText: var(--panel);
+}
