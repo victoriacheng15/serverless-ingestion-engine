@@ -1,0 +1,12 @@
+flowchart TD
+    pr["Pull request"] --> ci["GitHub Actions"]
+    ci --> feeds["Fargate reads RSS"]
+    feeds --> topic["SNS topic"]
+    topic --> queue["SQS queue"]
+    queue --> check["Lambda checks DynamoDB"]
+    check -->|Duplicate| skip["Skip"]
+    check -->|New| post["Discord sandbox"]
+    post -->|Success| save["Record delivery"]
+    save --> review["Review"]
+    review --> merge["Merge"]
+    merge --> deploy["Deploy to production"]
