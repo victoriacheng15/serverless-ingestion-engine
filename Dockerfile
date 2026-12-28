@@ -1,5 +1,9 @@
+FROM python:3.12-alpine AS base
+
+RUN apk upgrade --no-cache
+
 # Stage 1: Build dependency virtual environment using uv on Alpine
-FROM python:3.12-alpine AS builder
+FROM base AS builder
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
@@ -13,7 +17,7 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-install-project --no-dev
 
 # Stage 2: Minimal runtime image without build tooling or uv binary
-FROM python:3.12-alpine AS runtime
+FROM base AS runtime
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
